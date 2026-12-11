@@ -1,5 +1,5 @@
-const CACHE = 'buhanochka-v4';
-const CACHE_MUSIC = 'buhanochka-music-v4';
+const CACHE = 'buhanochka-v5';
+const CACHE_MUSIC = 'buhanochka-music-v5';
 
 // Основные файлы — кэшируем сразу
 const FILES_CORE = [

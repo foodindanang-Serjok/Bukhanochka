@@ -61,37 +61,49 @@ let bonusSpawnTimer = 0;
 let bonusSpeed = 8;      // быстрее препятствий
 
 // --- Аудио ---
-const tracks = {};
-['disco.mp3','apex_drift.mp3','mirage_velocity.mp3','final_lap_sprint.mp3','Iceland.mp3','Forest.mp3'].forEach(src => {
-  const a = new Audio(src);
-  a.loop = true;
-  a.volume = 0.6;
-  tracks[src] = a;
-});
-let currentTrack = null;
+// Один плеер на все уровни: iOS не держит в памяти несколько Audio,
+// из-за этого треки после четвёртого (снег, лес) молчали.
+const music = new Audio();
+music.loop = true;
+music.volume = 0.6;
+music.preload = 'auto';
+let currentTrack = null;   // src текущего трека
+let musicBlocked = false;  // play() не прошёл — ждём касания
 
 function playTrack(src) {
-  if (currentTrack && currentTrack === tracks[src]) return; // уже играет
-  stopMusic();
-  currentTrack = tracks[src];
-  currentTrack.currentTime = 0;
-  currentTrack.play().catch(() => {}); // игнорируем автоплей-блокировку
+  if (currentTrack === src && !music.paused) return;
+  currentTrack = src;
+  musicBlocked = false;
+  try {
+    if (music.getAttribute('src') !== src) {
+      music.setAttribute('src', src);
+      music.load();
+    }
+    music.currentTime = 0;
+  } catch (e) { /* ещё грузится — play() дождётся */ }
+  music.play().catch(() => { musicBlocked = true; });
 }
 
-function stopMusic() {
-  if (currentTrack) {
-    currentTrack.pause();
-    currentTrack.currentTime = 0;
-    currentTrack = null;
+function unlockMusic() {
+  if (musicBlocked && currentTrack) {
+    music.play().then(() => { musicBlocked = false; }).catch(() => {});
   }
 }
+document.addEventListener('pointerdown', unlockMusic);
+document.addEventListener('touchend', unlockMusic);
+window.addEventListener('focus', unlockMusic);
 
-function pauseMusic() {
-  if (currentTrack) currentTrack.pause();
+function stopMusic() {
+  music.pause();
+  try { music.currentTime = 0; } catch (e) {}
+  currentTrack = null;
+  musicBlocked = false;
 }
 
+function pauseMusic() { music.pause(); }
+
 function resumeMusic() {
-  if (currentTrack) currentTrack.play().catch(() => {});
+  if (currentTrack) music.play().catch(() => { musicBlocked = true; });
 }
 
 // --- HUD ---
